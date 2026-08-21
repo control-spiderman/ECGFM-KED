@@ -159,6 +159,22 @@ def main(args, config):
     arg_sche = utils.AttrDict(config['schedular'])
     lr_scheduler, _ = create_scheduler(arg_sche, optimizer)
 
+    # Load checkpoint for fine-tuning if specified
+    if config.get('keep_training') and config['keep_training'] != '':
+        print(f"Loading checkpoint from: {config['keep_training']}")
+        checkpoint = torch.load(config['keep_training'], map_location=device)
+        if 'model' in checkpoint:
+            model.load_state_dict(checkpoint['model'])
+        if 'ecg_model' in checkpoint:
+            ecg_model.load_state_dict(checkpoint['ecg_model'])
+        if 'text_encoder' in checkpoint:
+            text_encoder.load_state_dict(checkpoint['text_encoder'])
+        if 'optimizer' in checkpoint:
+            optimizer.load_state_dict(checkpoint['optimizer'])
+        if 'lr_scheduler' in checkpoint:
+            lr_scheduler.load_state_dict(checkpoint['lr_scheduler'])
+        start_epoch = checkpoint.get('epoch', 0) + 1
+
     print("Start training")
     start_time = time.time()
     writer = SummaryWriter(os.path.join(args.output_dir, 'log'))
